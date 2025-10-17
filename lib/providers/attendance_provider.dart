@@ -1,65 +1,213 @@
+
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/attendance.dart';
-import '../services/database_service.dart';
+import '../network/api_service.dart';
+import '../constants/api_constants.dart';
 
-class AttendanceProvider with ChangeNotifier {
+class AttendanceProvider extends ChangeNotifier {
+  // State
+  Attendance? todayAttendance;
   List<Attendance> _attendanceList = [];
-  Attendance? _todayAttendance;
+  List<Attendance> history = [];
   bool _isLoading = false;
 
+  // Getters expected by UI
   List<Attendance> get attendanceList => _attendanceList;
-  Attendance? get todayAttendance => _todayAttendance;
   bool get isLoading => _isLoading;
 
+  // Internal helpers
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  // Load today's attendance for an employee
   Future<void> loadTodayAttendance(String employeeId) async {
-    _isLoading = true;
-    notifyListeners();
-
-    _todayAttendance = await DatabaseService.instance.getTodayAttendance(employeeId);
-    
-    _isLoading = false;
-    notifyListeners();
-  }
-
-  Future<void> loadAttendanceHistory(String employeeId) async {
-    _isLoading = true;
-    notifyListeners();
-
-    _attendanceList = await DatabaseService.instance.getAttendanceByEmployee(employeeId);
-    
-    _isLoading = false;
-    notifyListeners();
-  }
-
-  Future<void> loadAllAttendance() async {
-    _isLoading = true;
-    notifyListeners();
-
-    _attendanceList = await DatabaseService.instance.getAllAttendance();
-    
-    _isLoading = false;
-    notifyListeners();
-  }
-
-  Future<bool> punchIn(Attendance attendance) async {
+    _setLoading(true);
     try {
-      await DatabaseService.instance.insertAttendance(attendance);
-      _todayAttendance = attendance;
-      notifyListeners();
-      return true;
+      final res = await ApiService.get(
+        '${ApiConstants.baseUrl}${ApiConstants.todayAttendance}',
+        params: {'employeeId': employeeId},
+      );
+
+      if (res['success'] == true && res['data'] != null) {
+        final data = res['data'];
+        if (data is Map<String, dynamic>) {
+          todayAttendance = Attendance.fromMap(data);
+        } else if (data is Map) {
+          todayAttendance = Attendance.fromMap(Map<String, dynamic>.from(data));
+        } else {
+          todayAttendance = null;
+        }
+      } else {
+        todayAttendance = null;
+      }
     } catch (e) {
-      return false;
+      debugPrint('loadTodayAttendance error: $e');
+      todayAttendance = null;
+    } finally {
+      _setLoading(false);
     }
   }
 
-  Future<bool> punchOut(Attendance updatedAttendance) async {
+  // Backward-compatible convenience (if some callers use fetchToday)
+  Future<void> fetchToday({String? employeeId}) async {
+    if (employeeId != null) {
+      return loadTodayAttendance(employeeId);
+    }
+        _setLoading(true);
     try {
-      await DatabaseService.instance.updateAttendance(updatedAttendance);
-      _todayAttendance = updatedAttendance;
-      notifyListeners();
-      return true;
+      final res = await ApiService.get('${ApiConstants.baseUrl}${ApiConstants.todayAttendance}');
+      if (res['success'] == true && res['data'] != null) {
+        final data = res['data'];
+        if (data is Map<String, dynamic>) {
+          todayAttendance = Attendance.fromMap(data);
+        } else if (data is Map) {
+          todayAttendance = Attendance.fromMap(Map<String, dynamic>.from(data));
+        }
+      }
     } catch (e) {
-      return false;
+      debugPrint('fetchToday error: $e');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // Load history for a specific employee
+  Future<void> loadAttendanceHistory(String employeeId) async {
+    _setLoading(true);
+    try {
+      final res = await ApiService.get(
+        '${ApiConstants.baseUrl}${ApiConstants.attendanceHistory}',
+        params: {'employeeId': employeeId},
+      );
+
+      if (res['success'] == true && res['data'] != null) {
+        final data = res['data'];
+        List list;
+        if (data is Map && data['records'] is List) {
+          list = data['records'] as List;
+        } else if (data is List) {
+          list = data;
+        } else {
+          list = [];
+        }
+        _attendanceList = list
+            .map((e) => Attendance.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+        history = _attendanceList; // keep both in sync for now
+      } else {
+        _attendanceList = [];
+        history = [];
+      }
+    } catch (e) {
+      debugPrint('loadAttendanceHistory error: $e');
+      _attendanceList = [];
+      history = [];
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // Load all attendance records (manager)
+  Future<void> loadAllAttendance() async {
+    _setLoading(true);
+    try {
+      final res = await ApiService.get('${ApiConstants.baseUrl}${ApiConstants.allAttendanceRecords}');
+
+      if (res['success'] == true && res['data'] != null) {
+        final data = res['data'];
+        List list;
+        if (data is Map && data['records'] is List) {
+          list = data['records'] as List;
+        } else if (data is List) {
+          list = data;
+        } else {
+          list = [];
+        }
+        _attendanceList = list
+            .map((e) => Attendance.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+      } else {
+        _attendanceList = [];
+      }
+    } catch (e) {
+      debugPrint('loadAllAttendance error: $e');
+      _attendanceList = [];
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // Punch In (with photo + location)
+  Future<void> punchIn(
+      File photo, double lat, double lon, String address) async {
+    final res = await ApiService.uploadMultipart(
+      '${ApiConstants.baseUrl}${ApiConstants.punchIn}',
+      photo: photo,
+      fields: {
+        'latitude': lat.toString(),
+        'longitude': lon.toString(),
+        'address': address,
+      },
+    );
+    if (res['success'] == true) {
+      // Reload today after punching in
+      await fetchToday();
+    }
+  }
+
+  // Punch Out (with photo + location)
+  Future<void> punchOut(
+      File photo, double lat, double lon, String address) async {
+    final res = await ApiService.uploadMultipart(
+      '${ApiConstants.baseUrl}${ApiConstants.punchOut}',
+      photo: photo,
+      fields: {
+        'latitude': lat.toString(),
+        'longitude': lon.toString(),
+        'address': address,
+      },
+    );
+    if (res['success'] == true) {
+      // Reload today after punching out
+      await fetchToday();
+    }
+  }
+
+  // Existing method retained (optional filters/pagination)
+  Future<void> fetchHistory({
+    String? startDate,
+    String? endDate,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    _setLoading(true);
+    try {
+      final res = await ApiService.get('${ApiConstants.baseUrl}${ApiConstants.attendanceHistory}', params: {
+        'startDate': startDate ?? '',
+        'endDate': endDate ?? '',
+        'page': page.toString(),
+        'limit': limit.toString(),
+      });
+      if (res['success'] == true && res['data'] != null) {
+        final data = res['data'];
+        final list = (data is Map && data['records'] is List)
+            ? data['records'] as List
+            : (data is List)
+                ? data
+                : <dynamic>[];
+        history = list
+            .map((e) => Attendance.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+        _attendanceList = history; // keep in sync
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('fetchHistory error: $e');
+    } finally {
+      _setLoading(false);
     }
   }
 }

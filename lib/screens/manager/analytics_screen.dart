@@ -87,49 +87,92 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Period Selector
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Text(
-                      'Period:',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'This Week', label: Text('Week')),
-                          ButtonSegment(value: 'This Month', label: Text('Month')),
-                          ButtonSegment(value: 'This Year', label: Text('Year')),
-                        ],
-                        selected: {_selectedPeriod},
-                        onSelectionChanged: (Set<String> newSelection) {
-                          setState(() {
-                            _selectedPeriod = newSelection.first;
-                          });
-                        },
-                        style: ButtonStyle(
-                          backgroundColor: MaterialStateProperty.resolveWith((states) {
-                            if (states.contains(MaterialState.selected)) {
-                              return AppTheme.primaryColor;
-                            }
-                            return AppTheme.surfaceColor;
-                          }),
-                          foregroundColor: MaterialStateProperty.resolveWith((states) {
-                            if (states.contains(MaterialState.selected)) {
-                              return AppTheme.backgroundColor;
-                            }
-                            return AppTheme.textPrimary;
-                          }),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+           // Period Selector
+Card(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          'Period:',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-            ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(
+                    value: 'This Week',
+                    label: Text(
+                      'Week',
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: 'This Month',
+                    label: Text(
+                      'Month',
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: 'This Year',
+                    label: Text(
+                      'Year',
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                    ),
+                  ),
+                ],
+                selected: {_selectedPeriod},
+                onSelectionChanged: (Set<String> newSelection) {
+                  setState(() {
+                    _selectedPeriod = newSelection.first;
+                  });
+                },
+                showSelectedIcon: false,
+                style: ButtonStyle(
+                  padding: MaterialStateProperty.all<EdgeInsets>(
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  ),
+                  minimumSize: MaterialStateProperty.all<Size>(
+                    const Size(0, 36), // keep compact height
+                  ),
+                  backgroundColor: MaterialStateProperty.resolveWith((states) {
+                    if (states.contains(MaterialState.selected)) {
+                      return AppTheme.primaryColor;
+                    }
+                    return AppTheme.surfaceColor;
+                  }),
+                  foregroundColor: MaterialStateProperty.resolveWith((states) {
+                    if (states.contains(MaterialState.selected)) {
+                      return AppTheme.backgroundColor;
+                    }
+                    return AppTheme.textPrimary;
+                  }),
+                  textStyle: MaterialStateProperty.all<TextStyle>(
+                    const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+
             const SizedBox(height: 24),
 
             // Analytics Stats

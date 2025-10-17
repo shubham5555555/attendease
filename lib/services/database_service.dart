@@ -30,15 +30,26 @@ class DatabaseService {
     // Users table
     await db.execute('''
       CREATE TABLE users (
+        // id TEXT PRIMARY KEY,
+        // email TEXT NOT NULL UNIQUE,
+        // password TEXT NOT NULL,
+        // name TEXT NOT NULL,
+        // role TEXT NOT NULL,
+        // department TEXT,
+        // position TEXT,
+        // phone TEXT,
+        // createdAt TEXT NOT NULL
         id TEXT PRIMARY KEY,
-        email TEXT NOT NULL UNIQUE,
-        password TEXT NOT NULL,
-        name TEXT NOT NULL,
-        role TEXT NOT NULL,
-        department TEXT,
-        position TEXT,
-        phone TEXT,
-        createdAt TEXT NOT NULL
+email TEXT,
+name TEXT,
+role TEXT,
+department TEXT,
+position TEXT,
+phone TEXT,
+createdAt TEXT,
+password TEXT,
+companyName TEXT,
+profileImageUrl TEXT
       )
     ''');
 

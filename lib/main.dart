@@ -1,20 +1,15 @@
+ import 'package:attend_ease/screens/auth/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'providers/auth_provider.dart';
 import 'providers/attendance_provider.dart';
 import 'providers/employee_provider.dart';
-import 'services/database_service.dart';
-import 'screens/login_screen.dart';
 import 'screens/employee/employee_dashboard.dart';
 import 'screens/manager/manager_dashboard.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Initialize database
-  await DatabaseService.instance.database;
   
   runApp(const AttendEaseApp());
 }
@@ -51,7 +46,8 @@ class AuthWrapper extends StatelessWidget {
           return const LoginScreen();
         }
         
-        if (auth.currentUser?.role == 'manager') {
+        // Both admin and manager roles go to manager dashboard
+        if (auth.currentUser?.role == 'admin' || auth.currentUser?.role == 'manager') {
           return const ManagerDashboard();
         }
         

@@ -1,6 +1,10 @@
-import 'dart:async';
-import 'package:attend_ease/main.dart';
+import 'package:attend_ease/screens/auth/login_screen.dart';
+import 'package:attend_ease/screens/auth/login_screen1.dart';
+import 'package:attend_ease/screens/employee/employee_dashboard.dart';
+import 'package:attend_ease/screens/manager/manager_dashboard.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+ import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 
 
@@ -22,7 +26,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(seconds: 2),
     );
 
     _fadeAnimation = CurvedAnimation(
@@ -31,16 +35,40 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _controller.forward();
+    _navigateNext();
+  }
 
-    // Navigate to AuthWrapper after splash delay
-    Timer(const Duration(seconds: 2), () {
-      if (mounted) {
+  Future<void> _navigateNext() async {
+    // Give time for animation & AuthProvider to load saved session
+    await Future.delayed(const Duration(seconds: 3));
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final user = authProvider.currentUser;
+    final isAuthenticated = authProvider.isAuthenticated;
+
+    if (!mounted) return;
+
+    if (isAuthenticated && user != null) {
+      // Navigate based on role
+      if (user.role == 'manager' || user.role == 'admin') {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const AuthWrapper()),
+          MaterialPageRoute(builder: (_) => const ManagerDashboard()),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const EmployeeDashboard()),
         );
       }
-    });
+    } else {
+      // Go to login if not authenticated
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen1()
+        ),
+      );
+    }
   }
 
   @override
@@ -52,41 +80,46 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.primaryColor,
       body: FadeTransition(
         opacity: _fadeAnimation,
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Logo box
+              // App logo
               Container(
-                width: 100,
                 height: 100,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryColor,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: const Center(
-                  child: Text(
-                    'Inmark',
-                    style: TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.backgroundColor,
-                    ),
+                width: 100,
+                decoration: const BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage('assets/images/logo.png'),
+                    fit: BoxFit.contain,
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              Text(
+              const SizedBox(height: 20),
+              const Text(
                 'AttendEase',
-                style: Theme.of(context).textTheme.displaySmall,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  letterSpacing: 1.2,
+                ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Attendance Management System',
-                style: Theme.of(context).textTheme.bodyMedium,
+              const Text(
+                'Smart Attendance Management',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 40),
+              const CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2.5,
               ),
             ],
           ),

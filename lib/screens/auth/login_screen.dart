@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
-import '../theme/app_theme.dart';
+import '../../providers/auth_provider.dart';
+import '../../theme/app_theme.dart';
+import 'register_admin_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -39,8 +40,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Invalid email or password'),
+        SnackBar(
+          content: Text(auth.errorMessage.isNotEmpty 
+              ? auth.errorMessage 
+              : 'Invalid email or password'),
           backgroundColor: AppTheme.accentRed,
         ),
       );
@@ -108,6 +111,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your email';
                       }
+                      if (!value.contains('@')) {
+                        return 'Please enter a valid email';
+                      }
                       return null;
                     },
                   ),
@@ -160,35 +166,25 @@ class _LoginScreenState extends State<LoginScreen> {
                           : const Text('Sign In'),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   
-                  // Demo credentials
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceColor,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Demo Credentials',
-                          style: Theme.of(context).textTheme.titleMedium,
+                  // Admin register button
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RegisterAdminScreen(),
                         ),
-                        const SizedBox(height: 12),
-                        _buildDemoCredential(
-                          'Employee',
-                          'employee@demo.com',
-                          'demo123',
-                        ),
-                        const SizedBox(height: 8),
-                        _buildDemoCredential(
-                          'Manager',
-                          'manager@demo.com',
-                          'demo123',
-                        ),
-                      ],
+                      );
+                    },
+                    child: const Text(
+                      "Haven't registered? Register as Admin",
+                      style: TextStyle(
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ],
@@ -197,30 +193,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildDemoCredential(String role, String email, String password) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          role,
-          style: const TextStyle(
-            color: AppTheme.primaryColor,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Email: $email',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        Text(
-          'Password: $password',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      ],
     );
   }
 }

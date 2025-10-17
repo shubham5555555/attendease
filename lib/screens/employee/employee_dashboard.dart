@@ -1,3 +1,4 @@
+import 'package:attend_ease/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -140,15 +141,15 @@ class _EmployeeDashboardState extends State<EmployeeDashboard> {
                       icon: Icons.login,
                       isEnabled: !hasPunchedIn,
                       onTap: () async {
-                        final result = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const PunchInScreen(),
-                          ),
-                        );
-                        if (result == true) {
-                          _loadData();
-                        }
+                        // final result = await Navigator.push(
+                        //   context,
+                        //   MaterialPageRoute(
+                        //     builder: (_) => const PunchInScreen(),
+                        //   ),
+                        // );
+                        // if (result == true) {
+                        //   _loadData();
+                        // }
                       },
                     ),
                   ),
@@ -161,17 +162,17 @@ class _EmployeeDashboardState extends State<EmployeeDashboard> {
                       isEnabled: hasPunchedIn && !hasPunchedOut,
                       isPrimary: false,
                       onTap: () async {
-                        final result = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PunchOutScreen(
-                              attendance: todayAttendance!,
-                            ),
-                          ),
-                        );
-                        if (result == true) {
-                          _loadData();
-                        }
+                        // final result = await Navigator.push(
+                        //   context,
+                        //   MaterialPageRoute(
+                        //     builder: (_) => PunchOutScreen(
+                        //       attendance: todayAttendance!,
+                        //     ),
+                        //   ),
+                        // );
+                        // if (result == true) {
+                        //   _loadData();
+                        // }
                       },
                     ),
                   ),

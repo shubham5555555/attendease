@@ -56,12 +56,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     var records = attendance.attendanceList.where((record) {
       return record.punchInTime.isAfter(startDate) &&
-             record.punchInTime.isBefore(endDate);
+          record.punchInTime.isBefore(endDate);
     }).toList();
 
     if (_searchQuery.isNotEmpty) {
       records = records.where((record) {
-        return record.employeeName.toLowerCase().contains(_searchQuery.toLowerCase());
+        return record.employeeName
+            .toLowerCase()
+            .contains(_searchQuery.toLowerCase());
       }).toList();
     }
 
@@ -215,36 +217,55 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Attendance Records',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            Text(
-                              '${records.length} ${records.length == 1 ? 'record' : 'records'} found',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ],
-                        ),
-                        if (records.isNotEmpty)
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              _exportToCSV(records);
-                            },
-                            icon: const Icon(Icons.download),
-                            label: const Text('Export CSV'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.primaryColor,
-                              side: const BorderSide(color: AppTheme.primaryColor),
-                            ),
-                          ),
-                      ],
-                    ),
+Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  crossAxisAlignment: CrossAxisAlignment.center,
+  children: [
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Attendance Records',
+          style: Theme.of(context).textTheme.titleLarge
+               
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${records.length} ${records.length == 1 ? 'record' : 'records'} found',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontSize: 14,
+                color: Colors.grey[600],
+              ),
+        ),
+      ],
+    ),
+    if (records.isNotEmpty)
+      Flexible(
+        child: OutlinedButton.icon(
+          onPressed: () {
+            _exportToCSV(records);
+          },
+          icon: const Icon(Icons.download, size: 15),
+          label:  Text(
+            'Export CSV', style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(
+                color: AppTheme.primaryColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w600
+              ),
+            overflow: TextOverflow.ellipsis,
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppTheme.primaryColor,
+            side: const BorderSide(color: AppTheme.primaryColor),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          ),
+        ),
+      ),
+  ],
+),
+
+
                     const SizedBox(height: 20),
                     AttendanceReportTable(records: records),
                   ],
@@ -259,7 +280,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _buildPeriodChip(String period) {
     final isSelected = _selectedPeriod == period;
-    
+
     return ChoiceChip(
       label: Text(period),
       selected: isSelected,
@@ -282,8 +303,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   void _exportToCSV(List<Attendance> records) {
     final csv = StringBuffer();
-    csv.writeln('Employee Name,Date,Punch In,Punch Out,Hours Worked,Status,Location');
-    
+    csv.writeln(
+        'Employee Name,Date,Punch In,Punch Out,Hours Worked,Status,Location');
+
     for (var record in records) {
       csv.writeln(
         '${record.employeeName},'
@@ -311,7 +333,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 content: SingleChildScrollView(
                   child: SelectableText(
                     csv.toString(),
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                    style:
+                        const TextStyle(fontFamily: 'monospace', fontSize: 12),
                   ),
                 ),
                 actions: [

@@ -73,7 +73,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
         department: _selectedDepartment,
         position: _positionController.text.trim(),
         phone: _phoneController.text.trim(),
-        createdAt: widget.employee?.createdAt ?? DateTime.now(),
+        createdAt: widget.employee?.createdAt ?? DateTime.now(), password: '', companyName: '', profileImageUrl: '',
       );
 
       bool success;
