@@ -17,6 +17,10 @@ class AuthProvider with ChangeNotifier {
 
   AuthProvider() {
     _loadUser();
+    // Set callback for when token refresh fails (logout user)
+    ApiService.setTokenRefreshFailedCallback(() {
+      logout();
+    });
   }
 
   Future<void> _loadUser() async {
@@ -34,6 +38,7 @@ class AuthProvider with ChangeNotifier {
       _accessToken = token;
       _refreshToken = prefs.getString('refreshToken');
       ApiService.setAccessToken(token);
+      ApiService.setRefreshToken(_refreshToken ?? '');
 
       _currentUser = User(
         id: userId,
@@ -69,8 +74,9 @@ class AuthProvider with ChangeNotifier {
         _accessToken = authData['accessToken'];
         _refreshToken = authData['refreshToken'];
 
-        // Set token in ApiService
+        // Set tokens in ApiService
         ApiService.setAccessToken(_accessToken!);
+        ApiService.setRefreshToken(_refreshToken ?? '');
 
         // Parse user data
         final userData = authData['user'];

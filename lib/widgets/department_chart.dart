@@ -17,6 +17,11 @@ class DepartmentChart extends StatelessWidget {
     final employees = Provider.of<EmployeeProvider>(context, listen: false);
     final deptData = <String, int>{};
     
+    // Handle empty employee list
+    if (employees.employees.isEmpty) {
+      return deptData;
+    }
+    
     for (var record in attendanceList) {
       final employee = employees.employees.firstWhere(
         (e) => e.id == record.employeeId,

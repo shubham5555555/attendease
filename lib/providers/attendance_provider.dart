@@ -140,39 +140,53 @@ class AttendanceProvider extends ChangeNotifier {
     }
   }
 
-  // Punch In (with photo + location)
-  Future<void> punchIn(
+  // Punch In (with photo + location) - returns true on success
+  Future<bool> punchIn(
       File photo, double lat, double lon, String address) async {
-    final res = await ApiService.uploadMultipart(
-      '${ApiConstants.baseUrl}${ApiConstants.punchIn}',
-      photo: photo,
-      fields: {
-        'latitude': lat.toString(),
-        'longitude': lon.toString(),
-        'address': address,
-      },
-    );
-    if (res['success'] == true) {
-      // Reload today after punching in
-      await fetchToday();
+    try {
+      final res = await ApiService.uploadMultipart(
+        '${ApiConstants.baseUrl}${ApiConstants.punchIn}',
+        photo: photo,
+        fields: {
+          'latitude': lat.toString(),
+          'longitude': lon.toString(),
+          'address': address,
+        },
+      );
+      final ok = res['success'] == true;
+      if (ok) {
+        // Reload today after punching in
+        await fetchToday();
+      }
+      return ok;
+    } catch (e) {
+      debugPrint('punchIn error: $e');
+      return false;
     }
   }
 
-  // Punch Out (with photo + location)
-  Future<void> punchOut(
+  // Punch Out (with photo + location) - returns true on success
+  Future<bool> punchOut(
       File photo, double lat, double lon, String address) async {
-    final res = await ApiService.uploadMultipart(
-      '${ApiConstants.baseUrl}${ApiConstants.punchOut}',
-      photo: photo,
-      fields: {
-        'latitude': lat.toString(),
-        'longitude': lon.toString(),
-        'address': address,
-      },
-    );
-    if (res['success'] == true) {
-      // Reload today after punching out
-      await fetchToday();
+    try {
+      final res = await ApiService.uploadMultipart(
+        '${ApiConstants.baseUrl}${ApiConstants.punchOut}',
+        photo: photo,
+        fields: {
+          'latitude': lat.toString(),
+          'longitude': lon.toString(),
+          'address': address,
+        },
+      );
+      final ok = res['success'] == true;
+      if (ok) {
+        // Reload today after punching out
+        await fetchToday();
+      }
+      return ok;
+    } catch (e) {
+      debugPrint('punchOut error: $e');
+      return false;
     }
   }
 

@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "attendease" "\0"
+            VALUE "FileDescription", "log easy" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "attendease" "\0"
+            VALUE "InternalName", "log_easy" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2025 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "attendease.exe" "\0"
-            VALUE "ProductName", "attendease" "\0"
+            VALUE "OriginalFilename", "log_easy.exe" "\0"
+            VALUE "ProductName", "log easy" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

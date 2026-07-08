@@ -15,6 +15,19 @@ class EmployeesScreen extends StatefulWidget {
 class _EmployeesScreenState extends State<EmployeesScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  String? _selectedDepartment;
+  
+  // List of common departments (you can customize this)
+  final List<String> _departments = [
+    'All Departments',
+    'Engineering',
+    'Marketing',
+    'Sales',
+    'HR',
+    'Finance',
+    'Operations',
+    'Customer Support',
+  ];
 
   @override
   void initState() {
@@ -29,7 +42,32 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   }
 
   Future<void> _loadEmployees() async {
-    await Provider.of<EmployeeProvider>(context, listen: false).loadEmployees();
+    // Load employees from API with search and department filters
+    await Provider.of<EmployeeProvider>(context, listen: false).fetchEmployeesFromApi(
+      search: _searchQuery.isNotEmpty ? _searchQuery : null,
+      department: _selectedDepartment != null && _selectedDepartment != 'All Departments' 
+          ? _selectedDepartment 
+          : null,
+    );
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchQuery = value;
+    });
+    // Debounce the search to avoid too many API calls
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (_searchQuery == value) {
+        _loadEmployees();
+      }
+    });
+  }
+
+  void _onDepartmentChanged(String? department) {
+    setState(() {
+      _selectedDepartment = department;
+    });
+    _loadEmployees();
   }
 
   void _showAddEmployeeDialog() {
@@ -46,11 +84,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   @override
   Widget build(BuildContext context) {
     final employeeProvider = Provider.of<EmployeeProvider>(context);
-    final employees = employeeProvider.employees.where((emp) {
-      return emp.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-             emp.email.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-             (emp.department?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
-    }).toList();
+    
+    // Use API employees list directly (no local filtering needed)
+    final apiEmployees = employeeProvider.employeeList;
 
     return Scaffold(
       appBar: AppBar(
@@ -75,17 +111,40 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                             _searchController.clear();
                             _searchQuery = '';
                           });
+                          _loadEmployees();
                         },
                       )
                     : null,
               ),
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
+              onChanged: _onSearchChanged,
             ),
           ),
+
+          // Department Filter Dropdown
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    value: _selectedDepartment ?? 'All Departments',
+                    decoration: const InputDecoration(
+                      labelText: 'Filter by Department',
+                      prefixIcon: Icon(Icons.business),
+                    ),
+                    items: _departments.map((dept) {
+                      return DropdownMenuItem(
+                        value: dept,
+                        child: Text(dept),
+                      );
+                    }).toList(),
+                    onChanged: _onDepartmentChanged,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
 
           // Employee Count
           Padding(
@@ -94,7 +153,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${employees.length} ${employees.length == 1 ? 'Employee' : 'Employees'}',
+                  '${apiEmployees.length} ${apiEmployees.length == 1 ? 'Employee' : 'Employees'}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: AppTheme.textSecondary,
                       ),
@@ -111,9 +170,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
           // Employee List
           Expanded(
-            child: employeeProvider.isLoading
+            child: employeeProvider.isLoading && apiEmployees.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : employees.isEmpty
+                : apiEmployees.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -147,10 +206,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         onRefresh: _loadEmployees,
                         child: ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
-                          itemCount: employees.length,
+                          itemCount: apiEmployees.length,
                           itemBuilder: (context, index) {
                             return EmployeeListItem(
-                              employee: employees[index],
+                              apiEmployee: apiEmployees[index],
                               onRefresh: _loadEmployees,
                             );
                           },

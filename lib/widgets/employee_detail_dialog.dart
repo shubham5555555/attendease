@@ -80,7 +80,7 @@ class _EmployeeDetailDialogState extends State<EmployeeDetailDialog> {
 
     if (confirmed == true && mounted) {
       final employeeProvider = Provider.of<EmployeeProvider>(context, listen: false);
-      final success = await employeeProvider.deleteEmployee(widget.employee.id);
+      final success = await employeeProvider.deleteEmployeeViaApi(widget.employee.id);
 
       if (success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

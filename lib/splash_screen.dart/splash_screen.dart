@@ -1,10 +1,10 @@
-import 'package:attend_ease/screens/auth/login_screen.dart';
-import 'package:attend_ease/screens/auth/login_screen1.dart';
-import 'package:attend_ease/screens/employee/employee_dashboard.dart';
-import 'package:attend_ease/screens/manager/manager_dashboard.dart';
+import 'package:attend_ease/screens/auth/auth_wrapper.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
- import '../providers/auth_provider.dart';
+import '../providers/auth_provider.dart';
+import '../screens/auth/login_screen.dart';
+import '../screens/employee/employee_dashboard.dart';
+import '../screens/manager/manager_dashboard.dart';
 import '../theme/app_theme.dart';
 
 
@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen>
       // Go to login if not authenticated
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const LoginScreen1()
+        MaterialPageRoute(builder: (_) => AuthWrapper()
         ),
       );
     }
@@ -80,7 +80,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.primaryColor,
+    
       body: FadeTransition(
         opacity: _fadeAnimation,
         child: Center(
@@ -88,23 +88,23 @@ class _SplashScreenState extends State<SplashScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // App logo
-              Container(
-                height: 100,
-                width: 100,
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage('assets/images/logo.png'),
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
+              // Container(
+              //   height: 100,
+              //   width: 100,
+              //   decoration: const BoxDecoration(
+              //     image: DecorationImage(
+              //       image: AssetImage('assets/images/logo.png'),
+              //       fit: BoxFit.contain,
+              //     ),
+              //   ),
+              // ),
               const SizedBox(height: 20),
               const Text(
-                'AttendEase',
+                'Log Easy',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppTheme.primaryColor,
                   letterSpacing: 1.2,
                 ),
               ),

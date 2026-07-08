@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../providers/analytics_provider.dart';
 import '../../providers/attendance_provider.dart';
-import '../../providers/employee_provider.dart';
+import '../../services/analytics_service.dart';
 import '../../widgets/stats_card.dart';
 import '../../widgets/department_chart.dart';
 import '../../widgets/employee_performance_list.dart';
@@ -17,71 +18,81 @@ class AnalyticsScreen extends StatefulWidget {
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
   String _selectedPeriod = 'This Month';
 
-  Map<String, dynamic> _calculateAnalytics(AttendanceProvider attendance, EmployeeProvider employees) {
-    final now = DateTime.now();
-    DateTime startDate;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadAnalytics();
+    });
+  }
+
+  Future<void> _loadAnalytics() async {
+    final analyticsProvider = Provider.of<AnalyticsProvider>(context, listen: false);
     
     switch (_selectedPeriod) {
       case 'This Week':
-        startDate = now.subtract(Duration(days: now.weekday - 1));
+        final weekDates = AnalyticsService.getCurrentWeek();
+        await analyticsProvider.fetchWeeklyAnalytics(
+          startDate: weekDates['start']!,
+          endDate: weekDates['end']!,
+        );
         break;
       case 'This Month':
-        startDate = DateTime(now.year, now.month, 1);
+        final month = AnalyticsService.getCurrentMonth();
+        await analyticsProvider.fetchMonthlyAnalytics(month: month);
         break;
       case 'This Year':
-        startDate = DateTime(now.year, 1, 1);
+        final year = AnalyticsService.getCurrentYear();
+        await analyticsProvider.fetchYearlyAnalytics(year: year);
         break;
-      default:
-        startDate = DateTime(now.year, now.month, 1);
     }
-    
-    final periodRecords = attendance.attendanceList.where((record) {
-      return record.punchInTime.isAfter(startDate);
-    }).toList();
-    
-    final totalRecords = periodRecords.length;
-    final onTime = periodRecords.where((r) => r.status == 'present').length;
-    final late = periodRecords.where((r) => r.status == 'late').length;
-    
-    final totalHours = periodRecords
-        .where((r) => r.hoursWorked != null)
-        .fold<double>(0, (sum, r) => sum + r.hoursWorked!);
-    
-    final attendanceRate = employees.employees.isNotEmpty
-        ? (totalRecords / (employees.employees.length * _getWorkingDays(startDate, now))) * 100
-        : 0.0;
-    
-    return {
-      'totalRecords': totalRecords,
-      'onTime': onTime,
-      'late': late,
-      'totalHours': totalHours,
-      'attendanceRate': attendanceRate.clamp(0, 100),
-    };
   }
 
-  int _getWorkingDays(DateTime start, DateTime end) {
-    int days = 0;
-    for (var date = start; date.isBefore(end); date = date.add(const Duration(days: 1))) {
-      if (date.weekday != DateTime.saturday && date.weekday != DateTime.sunday) {
-        days++;
-      }
-    }
-    return days > 0 ? days : 1;
+  Map<String, dynamic> _calculateAnalytics(AnalyticsProvider analytics) {
+    final stats = analytics.getSummaryStats(_selectedPeriod);
+    
+    return {
+      'totalRecords': stats['totalRecords'],
+      'onTime': stats['totalPresent'],
+      'late': stats['totalLate'],
+      'totalHours': 0.0, // Not provided by API yet
+      'attendanceRate': stats['averageRate'],
+    };
   }
 
   @override
   Widget build(BuildContext context) {
+    final analyticsProvider = Provider.of<AnalyticsProvider>(context);
     final attendance = Provider.of<AttendanceProvider>(context);
-    final employees = Provider.of<EmployeeProvider>(context);
-    final analytics = _calculateAnalytics(attendance, employees);
+    final analytics = _calculateAnalytics(analyticsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Analytics'),
         backgroundColor: AppTheme.backgroundColor,
       ),
-      body: SingleChildScrollView(
+      body: analyticsProvider.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : analyticsProvider.error != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Error: ${analyticsProvider.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _loadAnalytics,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              : SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,6 +147,7 @@ Card(
                   setState(() {
                     _selectedPeriod = newSelection.first;
                   });
+                  _loadAnalytics();
                 },
                 showSelectedIcon: false,
                 style: ButtonStyle(

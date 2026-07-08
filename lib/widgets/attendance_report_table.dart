@@ -178,12 +178,7 @@ class _AttendanceRecordTile extends StatelessWidget {
                           const SizedBox(height: 8),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
-                            child: Image.file(
-                              File(record.punchInPhoto),
-                              height: 120,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
+                            child: _buildPhotoWidget(record.punchInPhoto, height: 120),
                           ),
                         ],
                       ),
@@ -203,12 +198,7 @@ class _AttendanceRecordTile extends StatelessWidget {
                           const SizedBox(height: 8),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
-                            child: Image.file(
-                              File(record.punchOutPhoto!),
-                              height: 120,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
+                            child: _buildPhotoWidget(record.punchOutPhoto!, height: 120),
                           ),
                         ],
                       ),
@@ -304,6 +294,41 @@ class _AttendanceRecordTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  // Build a photo widget that supports both remote URLs and local file paths.
+  Widget _buildPhotoWidget(String photoPath, {double? height}) {
+    final double h = height ?? 120;
+    final isUrl = photoPath.startsWith('http://') || photoPath.startsWith('https://');
+    if (isUrl) {
+      return Image.network(
+        photoPath,
+        height: h,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _photoFallback(h),
+      );
+    }
+
+    if (photoPath.isNotEmpty && File(photoPath).existsSync()) {
+      return Image.file(
+        File(photoPath),
+        height: h,
+        width: double.infinity,
+        fit: BoxFit.cover,
+      );
+    }
+
+    return _photoFallback(h);
+  }
+
+  Widget _photoFallback(double height) {
+    return Container(
+      height: height,
+      width: double.infinity,
+      color: AppTheme.surfaceColor,
+      child: const Icon(Icons.image, color: AppTheme.textSecondary),
     );
   }
 

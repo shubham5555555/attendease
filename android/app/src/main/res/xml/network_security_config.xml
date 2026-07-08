@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Allow cleartext traffic for local development hosts -->
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Android emulator host mapping -->
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <!-- If you use your LAN IP on a physical device, it will be allowed by this wildcard -->
+        <!-- You can duplicate <domain> entries with your exact LAN IP or hostname as needed -->
+    </domain-config>
+</network-security-config>

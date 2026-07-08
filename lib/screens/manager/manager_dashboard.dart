@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/attendance_provider.dart';
 import '../../providers/employee_provider.dart';
@@ -12,6 +11,8 @@ import '../../theme/app_theme.dart';
 import 'analytics_screen.dart';
 import 'employees_screen.dart';
 import 'reports_screen.dart';
+import 'requests_management_screen.dart';
+import 'shift_site_management_screen.dart';
 
 class ManagerDashboard extends StatefulWidget {
   const ManagerDashboard({super.key});
@@ -35,7 +36,7 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
     
     await Future.wait([
       attendance.loadAllAttendance(),
-      employees.loadEmployees(),
+      employees.fetchEmployeesFromApi(), // Use API instead of database
     ]);
   }
 
@@ -105,62 +106,160 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
               const SizedBox(height: 24),
 
               // Quick Actions
-              Row(
-  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  children: [
-    Flexible(
-      child: _buildQuickActionCard(
-        context,
-        'Employees',
-        Icons.people,
-        AppTheme.accentBlue,
-        () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const EmployeesScreen(),
-            ),
-          );
-        },
-      ),
-    ),
-    const SizedBox(width: 5),
-    Flexible(
-      child: _buildQuickActionCard(
-        context,
-        'Analytics',
+//               Row(
+//   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+//   children: [
+//     Flexible(
+//       child: _buildQuickActionCard(
+//         context,
+//         'Employees',
+//         Icons.people,
+//         AppTheme.accentBlue,
+//         () {
+//           Navigator.push(
+//             context,
+//             MaterialPageRoute(
+//               builder: (_) => const EmployeesScreen(),
+//             ),
+//           );
+//         },
+//       ),
+//     ),
+//     const SizedBox(width: 5),
+//     Flexible(
+//       child: _buildQuickActionCard(
+//         context,
+//         'Analytics',
         
-        Icons.analytics,
-        AppTheme.primaryColor,
-        () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const AnalyticsScreen(),
-            ),
-          );
-        },
-      ),
-    ),
-    const SizedBox(width: 5),
-    Flexible(
-      child: _buildQuickActionCard(
-        context,
-        'Reports',
-        Icons.assessment,
-        AppTheme.accentGreen,
-        () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const ReportsScreen(),
-            ),
-          );
-        },
-      ),
-    ),
-  ],
-),
+//         Icons.analytics,
+//         AppTheme.primaryColor,
+//         () {
+//           Navigator.push(
+//             context,
+//             MaterialPageRoute(
+//               builder: (_) => const AnalyticsScreen(),
+//             ),
+//           );
+//         },
+//       ),
+//     ),
+//     const SizedBox(width: 5),
+//     Flexible(
+//       child: _buildQuickActionCard(
+//         context,
+//         'Reports',
+//         Icons.assessment,
+//         AppTheme.accentGreen,
+//         () {
+//           Navigator.push(
+//             context,
+//             MaterialPageRoute(
+//               builder: (_) => const ReportsScreen(),
+//             ),
+//           );
+//         },
+//       ),
+//     ),
+//   ],
+// ),
+
+  SizedBox(
+                height: 120,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    SizedBox(
+                      width: 110,
+                      child: _buildQuickActionCard(
+                        context,
+                        'Employees',
+                        Icons.people,
+                        AppTheme.accentBlue,
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const EmployeesScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 110,
+                      child: _buildQuickActionCard(
+                        context,
+                        'Analytics',
+                        Icons.analytics,
+                        AppTheme.primaryColor,
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AnalyticsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 110,
+                      child: _buildQuickActionCard(
+                        context,
+                        'Reports',
+                        Icons.assessment,
+                        AppTheme.accentGreen,
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ReportsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 110,
+                      child: _buildQuickActionCard(
+                        context,
+                        'Requests',
+                        Icons.inbox,
+                        Colors.orange,
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const RequestsManagementScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 110,
+                      child: _buildQuickActionCard(
+                        context,
+                        'Management',
+                        Icons.settings,
+                        Colors.purple,
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ShiftSiteManagementScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
               
               const SizedBox(height: 24),
@@ -311,39 +410,34 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
   Color color,
   VoidCallback onTap,
 ) {
-  return AspectRatio(
-    aspectRatio: 1, // Keeps all cards square and equal in size
-    child: Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 28),
+  return Card(
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    elevation: 2,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(height: 10),
-              Flexible(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-              ),
-            ],
-          ),
+              child: Icon(icon, color: color, size: 28),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.titleSmall,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+            ),
+          ],
         ),
       ),
     ),

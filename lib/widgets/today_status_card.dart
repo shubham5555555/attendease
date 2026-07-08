@@ -76,8 +76,8 @@ class TodayStatusCard extends StatelessWidget {
                 context,
                 'Punch Out',
                 attendance.punchOutTime!,
-                attendance.punchOutPhoto!,
-                attendance.punchOutLocation!,
+                attendance.punchOutPhoto ?? '',
+                attendance.punchOutLocation ?? '',
               ),
               
               const SizedBox(height: 16),
@@ -128,12 +128,7 @@ class TodayStatusCard extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.file(
-                File(photoPath),
-                width: 80,
-                height: 80,
-                fit: BoxFit.cover,
-              ),
+              child: _buildPhoto(photoPath),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -180,6 +175,38 @@ class TodayStatusCard extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildPhoto(String photoPath) {
+    final isUrl = photoPath.startsWith('http://') || photoPath.startsWith('https://');
+    final double size = 80;
+    if (isUrl) {
+      return Image.network(
+        photoPath,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _photoFallback(size),
+      );
+    }
+    if (photoPath.isNotEmpty && File(photoPath).existsSync()) {
+      return Image.file(
+        File(photoPath),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+      );
+    }
+    return _photoFallback(size);
+  }
+
+  Widget _photoFallback(double size) {
+    return Container(
+      width: size,
+      height: size,
+      color: AppTheme.surfaceColor,
+      child: const Icon(Icons.image, color: AppTheme.textSecondary),
     );
   }
 

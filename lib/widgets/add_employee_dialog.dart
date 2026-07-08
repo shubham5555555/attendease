@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:uuid/uuid.dart';
 import '../models/user.dart';
 import '../providers/employee_provider.dart';
 import '../theme/app_theme.dart';
@@ -21,7 +20,6 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _emailController;
-  late TextEditingController _passwordController;
   late TextEditingController _phoneController;
   late TextEditingController _positionController;
   String _selectedDepartment = 'Engineering';
@@ -34,6 +32,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     'HR',
     'Finance',
     'Operations',
+     'Others',
   ];
 
   @override
@@ -41,7 +40,6 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     super.initState();
     _nameController = TextEditingController(text: widget.employee?.name ?? '');
     _emailController = TextEditingController(text: widget.employee?.email ?? '');
-    _passwordController = TextEditingController();
     _phoneController = TextEditingController(text: widget.employee?.phone ?? '');
     _positionController = TextEditingController(text: widget.employee?.position ?? '');
     _selectedDepartment = widget.employee?.department ?? 'Engineering';
@@ -51,7 +49,6 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _passwordController.dispose();
     _phoneController.dispose();
     _positionController.dispose();
     super.dispose();
@@ -65,43 +62,63 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     try {
       final employeeProvider = Provider.of<EmployeeProvider>(context, listen: false);
       
-      final user = User(
-        id: widget.employee?.id ?? const Uuid().v4(),
-        email: _emailController.text.trim(),
-        name: _nameController.text.trim(),
-        role: 'employee',
-        department: _selectedDepartment,
-        position: _positionController.text.trim(),
-        phone: _phoneController.text.trim(),
-        createdAt: widget.employee?.createdAt ?? DateTime.now(), password: '', companyName: '', profileImageUrl: '',
-      );
-
-      bool success;
       if (widget.employee == null) {
-        success = await employeeProvider.addEmployee(user, _passwordController.text);
-      } else {
-        success = await employeeProvider.updateEmployee(user);
-      }
+        // Add new employee via API
+        final response = await employeeProvider.addEmployeeViaApi(
+          name: _nameController.text.trim(),
+          email: _emailController.text.trim(),
+          departmentId: _selectedDepartment,
+          employeeId: 'EMP${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}', // Auto-generate employee ID
+          phone: _phoneController.text.trim(),
+        );
 
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              widget.employee == null
-                  ? 'Employee added successfully!'
-                  : 'Employee updated successfully!',
+        if (response != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(response.message),
+              backgroundColor: AppTheme.accentGreen,
             ),
-            backgroundColor: AppTheme.accentGreen,
-          ),
+          );
+          Navigator.pop(context, true);
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(employeeProvider.error ?? 'Failed to add employee. Please try again.'),
+              backgroundColor: AppTheme.accentRed,
+            ),
+          );
+        }
+      } else {
+        // Update existing employee via API
+        final updates = {
+          'name': _nameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'department': _selectedDepartment,
+          'position': _positionController.text.trim(),
+          'phone': _phoneController.text.trim(),
+        };
+
+        final updatedEmployee = await employeeProvider.updateEmployeeViaApi(
+          widget.employee!.id,
+          updates,
         );
-        Navigator.pop(context, true);
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to save employee. Please try again.'),
-            backgroundColor: AppTheme.accentRed,
-          ),
-        );
+
+        if (updatedEmployee != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Employee updated successfully!'),
+              backgroundColor: AppTheme.accentGreen,
+            ),
+          );
+          Navigator.pop(context, true);
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(employeeProvider.error ?? 'Failed to update employee. Please try again.'),
+              backgroundColor: AppTheme.accentRed,
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -137,13 +154,19 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      isEditing ? 'Edit Employee' : 'Add New Employee',
-                      style: Theme.of(context).textTheme.headlineMedium,
+                    Expanded(
+                      child: Text(
+                        isEditing ? 'Edit Employee' : 'Add New Employee',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
                       onPressed: () => Navigator.pop(context),
+                      padding: const EdgeInsets.all(8),
+                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                     ),
                   ],
                 ),
@@ -187,26 +210,31 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                 ),
                 const SizedBox(height: 16),
 
-                // Password (only for new employees)
+                // Note about auto-generated credentials (only for new employees)
                 if (!isEditing) ...[
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      hintText: 'Enter password',
-                      prefixIcon: Icon(Icons.lock),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter password';
-                      }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
-                    },
-                  ),
+                  // Container(
+                  //   padding: const EdgeInsets.all(12),
+                  //   decoration: BoxDecoration(
+                  //     color: Colors.blue.shade50,
+                  //     borderRadius: BorderRadius.circular(8),
+                  //     border: Border.all(color: Colors.blue.shade200),
+                  //   ),
+                  //   child: Row(
+                  //     children: [
+                  //       Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+                  //       const SizedBox(width: 8),
+                  //       Expanded(
+                  //         child: Text(
+                  //           'Login credentials will be auto-generated and sent to the employee\'s email.',
+                  //           style: TextStyle(
+                  //             fontSize: 12,
+                  //             color: Colors.blue.shade900,
+                  //           ),
+                  //         ),
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
                   const SizedBox(height: 16),
                 ],
 

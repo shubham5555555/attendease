@@ -54,24 +54,69 @@ class Attendance {
   }
 
   factory Attendance.fromMap(Map<String, dynamic> map) {
+    // Normalize IDs
+    final id = map['id'] ?? map['_id'] ?? '';
+
+    // Times
+    final String punchInStr = map['punchInTime'] ?? map['punchIn'] ?? '';
+    final String? punchOutStr = map['punchOutTime'] ?? map['punchOut'];
+
+    // Photos (could be local path or remote URL)
+    final String punchInPhoto = map['punchInPhoto'] ?? map['inPhoto'] ?? '';
+    final String? punchOutPhoto = map['punchOutPhoto'] ?? map['outPhoto'];
+
+    // Locations may be nested objects {latitude, longitude, address} or flat strings
+    String punchInLocationText = '';
+    double? pinLat;
+    double? pinLon;
+    final punchInLoc = map['punchInLocation'];
+    if (punchInLoc is Map) {
+      punchInLocationText = punchInLoc['address'] ?? '';
+      final lat = punchInLoc['latitude'];
+      final lon = punchInLoc['longitude'];
+      pinLat = lat is num ? lat.toDouble() : null;
+      pinLon = lon is num ? lon.toDouble() : null;
+    } else if (punchInLoc is String) {
+      punchInLocationText = punchInLoc;
+    }
+
+    String? punchOutLocationText;
+    double? poutLat;
+    double? poutLon;
+    final punchOutLoc = map['punchOutLocation'];
+    if (punchOutLoc is Map) {
+      punchOutLocationText = punchOutLoc['address'];
+      final lat = punchOutLoc['latitude'];
+      final lon = punchOutLoc['longitude'];
+      poutLat = lat is num ? lat.toDouble() : null;
+      poutLon = lon is num ? lon.toDouble() : null;
+    } else if (punchOutLoc is String) {
+      punchOutLocationText = punchOutLoc;
+    }
+
+    // Hours worked may come as 'hoursWorked' or 'workHours'
+    double? hoursWorked;
+    final hw = map['hoursWorked'] ?? map['workHours'];
+    if (hw is num) hoursWorked = hw.toDouble();
+
     return Attendance(
-      id: map['id'],
-      employeeId: map['employeeId'],
-      employeeName: map['employeeName'],
-      punchInTime: DateTime.parse(map['punchInTime']),
-      punchOutTime: map['punchOutTime'] != null 
-          ? DateTime.parse(map['punchOutTime']) 
+      id: id,
+      employeeId: map['employeeId'] ?? '',
+      employeeName: map['employeeName'] ?? map['name'] ?? '',
+      punchInTime: punchInStr.isNotEmpty ? DateTime.parse(punchInStr) : DateTime.now(),
+      punchOutTime: punchOutStr != null && punchOutStr.toString().isNotEmpty
+          ? DateTime.parse(punchOutStr)
           : null,
-      punchInPhoto: map['punchInPhoto'],
-      punchOutPhoto: map['punchOutPhoto'],
-      punchInLocation: map['punchInLocation'],
-      punchOutLocation: map['punchOutLocation'],
-      punchInLatitude: map['punchInLatitude'],
-      punchInLongitude: map['punchInLongitude'],
-      punchOutLatitude: map['punchOutLatitude'],
-      punchOutLongitude: map['punchOutLongitude'],
-      status: map['status'],
-      hoursWorked: map['hoursWorked'],
+      punchInPhoto: punchInPhoto,
+      punchOutPhoto: punchOutPhoto,
+      punchInLocation: punchInLocationText,
+      punchOutLocation: punchOutLocationText,
+      punchInLatitude: map['punchInLatitude'] ?? pinLat,
+      punchInLongitude: map['punchInLongitude'] ?? pinLon,
+      punchOutLatitude: map['punchOutLatitude'] ?? poutLat,
+      punchOutLongitude: map['punchOutLongitude'] ?? poutLon,
+      status: map['status'] ?? 'present',
+      hoursWorked: hoursWorked,
     );
   }
 }

@@ -3,12 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   // Colors matching the design
-  static const Color primaryColor = Color(0xFFD4FF00); // Lime/Yellow
-  static const Color backgroundColor = Color(0xFF0A0A0A);
-  static const Color surfaceColor = Color(0xFF1A1A1A);
-  static const Color cardColor = Color(0xFF2A2A2A);
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFB0B0B0);
+  static const Color primaryColor = Color.fromARGB(255, 0, 94, 255); // Lime/Yellow
+  static const Color backgroundColor = Color(0xFFFFFFFF); // White background for light theme
+  static const Color surfaceColor = Color(0xFFF5F5F5); // Light gray surface
+  static const Color cardColor = Color(0xFFFFFFFF); // White cards
+  static const Color textPrimary = Color(0xFF0A0A0A); // Dark text
+  static const Color textSecondary = Color(0xFF6B7280); // Gray text
+  static const Color textColor = Color(0xFF0A0A0A); // Dark text
   static const Color accentGreen = Color(0xFF4ADE80);
   static const Color accentRed = Color(0xFFEF4444);
   static const Color accentBlue = Color(0xFF3B82F6);
@@ -16,9 +17,9 @@ class AppTheme {
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       scaffoldBackgroundColor: backgroundColor,
-      colorScheme: const ColorScheme.dark(
+      colorScheme: const ColorScheme.light(
         primary: primaryColor,
         secondary: primaryColor,
         surface: surfaceColor,
@@ -77,7 +78,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
-          foregroundColor: backgroundColor,
+          foregroundColor: Color.fromARGB(255, 239, 239, 239), // Dark text on light button
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -93,11 +94,11 @@ class AppTheme {
         fillColor: surfaceColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

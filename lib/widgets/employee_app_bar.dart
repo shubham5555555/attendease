@@ -22,9 +22,9 @@ class EmployeeAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'AttendEase',
-            style: TextStyle(
+          Text(
+            user.companyName.isNotEmpty ? user.companyName : 'log easy',
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
